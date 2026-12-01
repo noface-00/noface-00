@@ -36,7 +36,7 @@ FRAME_MS = 80
 TURNS = 1.5                                # vueltas totales durante el loop
 SX, SY, TILT = 385.0, 500.0, 62.0
 BASE = H - 95
-BG = (0, 0, 0)
+BG = (14, 14, 14)          # tinta de la marca noface-00
 RAMP = ".,:;=+*o%#@"
 ACCOUNT_COLORS = [(255, 214, 102), (255, 92, 92), (92, 165, 255), (120, 255, 200), (220, 130, 255)]
 FONT_PATHS = [
@@ -46,6 +46,48 @@ FONT_PATHS = [
     "C:/Windows/Fonts/consola.ttf",
 ]
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
+
+# mascota noface-00 con gorro navideno: se para junto al arbol cuando termina de crecer
+MASCOT = [
+    "         _o      ",
+    "      .-'#'.     ",
+    "    .'#####'.    ",
+    "   (=========)   ",
+    "   /         \\   ",
+    "  | /###\\ /##\\ | ",
+    "  | \\###/ \\##/ | ",
+    "  |  _______  /| ",
+    "  |  \\|_|_|_|/ | ",
+    "   \\  '-----' /  ",
+    "    '-.____.-'   ",
+    " _.-'\\  #  /'-._ ",
+    "<'--. \\ # / .--'>",
+    " |   '.\\#/.'   | ",
+    " |     |#|     | ",
+]
+MASCOT_RGB = {"w": (237, 235, 230), "d": (60, 60, 60), "g": (154, 154, 154), "b": (111, 143, 203),
+              "r": (200, 54, 29), "W": (245, 245, 245)}
+
+
+def mascot_cells():
+    """[(fila, col, caracter, clave_color)] relativo a la esquina superior izquierda."""
+    out = []
+    for r, line in enumerate(MASCOT):
+        a, b = line.find("\\"), line.rfind("/")
+        for c, ch in enumerate(line):
+            if ch == " ":
+                continue
+            if r <= 2:
+                k = "W" if ch == "o" else "r"
+            elif r == 3:
+                k = "W"
+            elif r <= 10:
+                k = "d" if ch == "#" else ("g" if r == 8 and a < c < b and ch in "|_" else "w")
+            else:
+                k = "r" if ch == "#" else ("w" if 5 <= c <= 11 and ch in "\\/.|" else "b")
+            out.append((r, c, ch, k))
+    return out
+
 
 # geometria del arbol (pisos que se solapan)
 TIERS = 7
@@ -280,6 +322,12 @@ def render(activity, out_path, max_lights=400):
     bg_stars = [(int(rng.integers(0, COLS)), int(rng.integers(0, ROWS)), rng.random()) for _ in range(70)]
     snow = [(rng.random() * W, rng.random() * H, int(rng.integers(1, 4)), rng.random()) for _ in range(140)]
 
+    m_cells = mascot_cells()
+    m_c0 = COLS - len(MASCOT[0]) - 3
+    m_r0 = int(BASE // CH) + 3 - len(MASCOT)
+    bold = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
+    mfont = ImageFont.truetype(bold, 10) if os.path.exists(bold) else load_font(10)
+    m_set = {(m_r0 + r, m_c0 + c) for r, c, _, _ in m_cells}
     font = load_font(10)
     lfont = load_font(13)
     hud = load_font(12)
@@ -401,7 +449,7 @@ def render(activity, out_path, max_lights=400):
         dr = ImageDraw.Draw(img)
 
         for (cx_, cy_, ph) in bg_stars:
-            if grid[cy_, cx_] < 0:
+            if grid[cy_, cx_] < 0 and (cy_, cx_) not in m_set:
                 v = int(70 + 60 * (0.5 + 0.5 * math.sin(2 * math.pi * (f / F * 2 + ph))))
                 dr.text((cx_ * CW, cy_ * CH), ".", font=font, fill=(v, v, v + 20))
 
@@ -409,7 +457,7 @@ def render(activity, out_path, max_lights=400):
             yy = (y0 + k_ * H * f / F) % H
             xx = (x0 + 12 * math.sin(2 * math.pi * (f / F * k_ + ph))) % W
             cx_, cy_ = int(xx // CW), int(yy // CH)
-            if 0 <= cx_ < COLS and 0 <= cy_ < ROWS and grid[cy_, cx_] < 0 and (cy_, cx_) not in extra:
+            if 0 <= cx_ < COLS and 0 <= cy_ < ROWS and grid[cy_, cx_] < 0 and (cy_, cx_) not in extra and (cy_, cx_) not in m_set:
                 v = 120 + 45 * k_
                 dr.text((cx_ * CW, cy_ * CH), "*" if k_ == 3 else ".", font=font, fill=(v, v, min(255, v + 15)))
 
@@ -420,7 +468,7 @@ def render(activity, out_path, max_lights=400):
                 break
             half = int(38 - j * 4)
             for cc_ in range(COLS // 2 - half, COLS // 2 + half):
-                if grid[rr, cc_] < 0 and (cc_ + j) % 2 == 0:
+                if grid[rr, cc_] < 0 and (cc_ + j) % 2 == 0 and (rr, cc_) not in m_set:
                     dr.text((cc_ * CW, rr * CH), "-", font=font, fill=(52, 58, 76))
 
         for r_, c_ in zip(win_r, win_c):
@@ -438,6 +486,14 @@ def render(activity, out_path, max_lights=400):
         for (r_, c_), (ch, colr) in extra.items():
             if 0 <= r_ < ROWS and 0 <= c_ < COLS and grid[r_, c_] < 0:
                 dr.text((c_ * CW, r_ * CH), ch, font=font, fill=colr)
+
+        # --- mascota (aparece junto con la estrella)
+        if s_fade > 0:
+            for r_, c_, ch, k_ in m_cells:
+                rr_, cc_ = m_r0 + r_, m_c0 + c_
+                if 0 <= rr_ < ROWS and 0 <= cc_ < COLS and grid[rr_, cc_] < 0:
+                    colr = tuple(int(v * s_fade) for v in MASCOT_RGB[k_])
+                    dr.text((cc_ * CW, rr_ * CH), ch, font=mfont, fill=colr)
 
         # --- HUD
         dr.text((W - 90, 8), f"t {f * FRAME_MS / 1000:5.2f}s", font=hud, fill=(255, 100, 100))
@@ -457,7 +513,14 @@ def render(activity, out_path, max_lights=400):
         frames.append(img)
 
     # --- guardar GIF (y WebP, mucho mas liviano)
-    pal = frames[G_FR + B_FR + 8].quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    # paleta: el frame de referencia + muestras grandes de los colores de la mascota para que no se pierdan
+    ref = frames[G_FR + B_FR + 8]
+    src = Image.new("RGB", (W, H + 80), BG)
+    src.paste(ref, (0, 0))
+    sw = ImageDraw.Draw(src)
+    for i_, rgb in enumerate(MASCOT_RGB.values()):
+        sw.rectangle((i_ * (W // 6), H, (i_ + 1) * (W // 6), H + 80), fill=rgb)
+    pal = src.quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     q = [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in frames]
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     q[0].save(out_path, save_all=True, append_images=q[1:], duration=FRAME_MS, loop=0, optimize=True, disposal=1)

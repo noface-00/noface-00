@@ -1,7 +1,7 @@
 <!-- Todo lo visual se genera con la GitHub Action y vive en la rama `output` -->
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/banner.svg" width="100%" alt="Hey, I'm Kevin">
+  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/banner.svg" width="100%" alt="noface-00 — Hey, I'm Kevin">
 </p>
 
 <p align="center">
@@ -34,5 +34,5 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/footer.svg" width="100%" alt="La simplicidad es la máxima sofisticación">
+  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/footer.svg" width="100%" alt="No face. Only code.">
 </p>

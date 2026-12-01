@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Componentes SVG del perfil (fondo negro, estilo terminal), generados por la Action.
+Componentes SVG del perfil con la marca noface-00 (tinta, papel, azul acuarela, rojo), generados por la Action.
 
   banner.svg  - saludo con efecto de escritura y subtitulos que rotan
   about.svg   - ventana de terminal con "sobre mi"
   mora.svg    - tarjetas del ecosistema MORA
   stack.svg   - tecnologias agrupadas
   stats.svg   - commits, PRs, issues, repos, estrellas y lenguajes (API de GitHub)
-  footer.svg  - cierre con la frase
+  footer.svg  - cierre con "No face. Only code."
 
 Uso:
   python components.py --out ../assets            # datos reales (GITHUB_TOKEN)
@@ -61,17 +61,55 @@ STACK = [
                ("Hyprland", "#58E1FF")]),
     ("tools", [("Obsidian", "#A78BFA"), ("LaTeX", "#3FB950"), ("pandoc", "#E6EDF3")]),
 ]
-QUOTE = '"La simplicidad es la máxima sofisticación." — Leonardo da Vinci'
 
-# ---------------------------------------------------------------- estilo
+# ---------------------------------------------------------------- estilo (marca noface-00)
 W = 830
-BG, BORDER = "#000000", "#1F1F1F"
-TXT, DIM, FAINT = "#E6EDF3", "#7D8590", "#30363D"
-GREEN, GOLD, RED, BLUE, MINT = "#4ADE80", "#FFD666", "#FF5C5C", "#5CA5FF", "#78FFC8"
-ACCENTS = [GOLD, RED, BLUE, MINT]
-MONO = "ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace"
+BG, BORDER = "#0E0E0E", "#262626"
+TXT, DIM, FAINT = "#EDEBE6", "#BDBAB3", "#3A3A3A"
+BLUE, BLUE_L, RED, ASH = "#6F8FCB", "#9DB5E0", "#C8361D", "#BDBAB3"
+GREEN = BLUE                       # compatibilidad: el antiguo verde ahora es el azul de la marca
+GOLD, MINT = BLUE_L, TXT
+ACCENTS = [BLUE, RED, BLUE_L, TXT]
+MONO = "ui-monospace,'JetBrains Mono',SFMono-Regular,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace"
 CW = 0.6           # ancho de caracter monoespaciado (em)
 STATIC = False     # True = sin animaciones (solo para previsualizar)
+HERE = os.path.dirname(os.path.abspath(__file__))
+TAGLINE = "No face. Only code."
+
+
+def mascot(x, y, w, uid="m"):
+    """La mascota (traje azul acuarela, corbata roja). viewBox 0 0 400 500."""
+    frag = open(os.path.join(HERE, "mascot.svgfrag"), encoding="utf-8").read()
+    for i in ("inkA", "washA", "wcA", "wcB", "mouthA"):
+        frag = frag.replace(f'id="{i}"', f'id="{i}{uid}"').replace(f"url(#{i})", f"url(#{i}{uid})")
+    h = w * 500 / 400
+    return f'<svg x="{x}" y="{y}" width="{w}" height="{h:.0f}" viewBox="0 0 400 500">{frag}</svg>'
+
+
+_FONT = None
+
+
+def display(x, y, s, size, fill):
+    """Texto en Anton convertido a trazos: se ve igual en cualquier navegador, sin fuentes externas."""
+    global _FONT
+    from fontTools.ttLib import TTFont
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.transformPen import TransformPen
+    if _FONT is None:
+        _FONT = TTFont(os.path.join(HERE, "Anton-subset.ttf"))
+    gs, cmap = _FONT.getGlyphSet(), _FONT.getBestCmap()
+    upm = _FONT["head"].unitsPerEm
+    k = size / upm
+    pen = SVGPathPen(gs)
+    cx = 0
+    for ch in s:
+        g = cmap.get(ord(ch))
+        if not g:
+            cx += upm * 0.3
+            continue
+        gs[g].draw(TransformPen(pen, (k, 0, 0, -k, x + cx * k, y)))
+        cx += gs[g].width
+    return f'<path d="{pen.getCommands()}" fill="{fill}"/>', cx * k
 
 
 def e(s):
@@ -101,36 +139,31 @@ def section_title(x, y, label):
 
 # ---------------------------------------------------------------- banner
 def banner():
-    h = 190
+    h = 300
     defs = ('<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">'
-            f'<circle cx="1" cy="1" r="1" fill="{FAINT}"/></pattern>')
-    body = f'<rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="12" fill="url(#dots)" opacity="0.55"/>'
-    # copos que titilan
-    import random
-    rnd = random.Random(3)
-    for i in range(26):
-        x, y, d = rnd.randint(20, W - 20), rnd.randint(14, h - 14), rnd.uniform(2, 5)
-        body += (f'<circle cx="{x}" cy="{y}" r="{rnd.choice([1, 1, 1.5])}" fill="{TXT}" opacity="0.5">'
-                 + anim(f'<animate attributeName="opacity" values="0.1;0.8;0.1" dur="{d:.1f}s" '
-                        f'begin="{rnd.uniform(0, 3):.1f}s" repeatCount="indefinite"/>') + '</circle>')
-    body += f'<rect x="40" y="48" width="3" height="94" rx="1.5" fill="{GREEN}"/>'
-    body += text(60, 66, f"~/{HANDLE}", 13, DIM)
-
-    # titulo con efecto de escritura
-    title = f"Hey, I'm {NAME}"
-    fs = 40
-    tw = len(title) * CW * fs
-    defs += f'<clipPath id="ct"><rect x="60" y="70" width="{tw:.0f}" height="56">' + anim(
-        f'<animate attributeName="width" from="0" to="{tw:.0f}" dur="1.4s" fill="freeze"/>') + '</rect></clipPath>'
-    body += (f'<g clip-path="url(#ct)">' + text(60, 112, title, fs, TXT, 700,
-             extra=f'textLength="{tw:.0f}" lengthAdjust="spacingAndGlyphs"') + '</g>')
-    body += text(60 + tw + 14, 112, "👋", 34)
+            f'<circle cx="1" cy="1" r="1" fill="{FAINT}"/></pattern>'
+            f'<clipPath id="cardclip"><rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="12"/></clipPath>')
+    body = f'<rect x="1" y="1" width="{W - 2}" height="{h - 2}" rx="12" fill="url(#dots)" opacity="0.5"/>'
+    # mascota a la derecha, flotando
+    body += ('<g clip-path="url(#cardclip)"><g>'
+             + anim('<animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" '
+                    'dur="4.5s" repeatCount="indefinite"/>')
+             + mascot(W - 290, 22, 270, "b") + '</g></g>')
+    body += text(40, 58, f"~/{HANDLE}", 13, DIM)
+    # wordmark
+    p1, w1 = display(38, 158, "noface", 96, TXT)
+    p2, _ = display(38 + w1 + 4, 158, "-00", 96, RED)
+    defs += '<clipPath id="ct"><rect x="30" y="60" width="560" height="110">' + anim(
+        '<animate attributeName="width" from="0" to="560" dur="1.2s" fill="freeze"/>') + '</rect></clipPath>'
+    body += f'<g clip-path="url(#ct)">{p1}{p2}</g>'
+    body += text(42, 196, f"Hey, I'm {NAME} — {TAGLINE}", 16, DIM)
 
     # subtitulos que rotan + cursor que sigue al texto
     fs2 = 17
     slot = 3.6
     total = slot * len(TAGLINES)
-    x0 = 62
+    x0 = 42
+    yb = 238
     cur_v, cur_k = [], []
     for i, line in enumerate(TAGLINES):
         full = (len(line) + 2) * CW * fs2
@@ -138,11 +171,11 @@ def banner():
         kt = [0, s0, s0 + 0.30 * (s1 - s0), s1 - 0.12 * (s1 - s0), s1, 1]
         vals = [0, 0, full, full, 0, 0]
         base = full if i == 0 else 0
-        defs += (f'<clipPath id="cs{i}"><rect x="{x0}" y="124" width="{base:.0f}" height="26">'
+        defs += (f'<clipPath id="cs{i}"><rect x="{x0}" y="{yb - 19}" width="{base:.0f}" height="26">'
                  + anim(f'<animate attributeName="width" values="{";".join(f"{v:.0f}" for v in vals)}" '
                         f'keyTimes="{";".join(f"{k:.4f}" for k in kt)}" dur="{total}s" '
-                        f'begin="1.6s" repeatCount="indefinite"/>') + '</rect></clipPath>')
-        body += (f'<g clip-path="url(#cs{i})">' + text(x0, 143, "> " + line, fs2, GREEN,
+                        f'begin="1.4s" repeatCount="indefinite"/>') + '</rect></clipPath>')
+        body += (f'<g clip-path="url(#cs{i})">' + text(x0, yb, "❯ " + line, fs2, BLUE,
                  extra=f'textLength="{full:.0f}" lengthAdjust="spacingAndGlyphs"') + '</g>')
         for k, v in zip(kt[1:5], vals[1:5]):
             cur_k.append(k)
@@ -150,13 +183,12 @@ def banner():
     cur_k = [0] + cur_k + [1]
     cur_v = [x0 + 3] + cur_v + [x0 + 3]
     if not STATIC:
-        body += (f'<rect x="{x0 + 3}" y="129" width="9" height="18" fill="{GREEN}">'
+        body += (f'<rect x="{x0 + 3}" y="{yb - 14}" width="9" height="18" fill="{RED}">'
                  f'<animate attributeName="x" values="{";".join(f"{v:.0f}" for v in cur_v)}" '
-                 f'keyTimes="{";".join(f"{k:.4f}" for k in cur_k)}" dur="{total}s" begin="1.6s" '
+                 f'keyTimes="{";".join(f"{k:.4f}" for k in cur_k)}" dur="{total}s" begin="1.4s" '
                  f'repeatCount="indefinite"/>'
                  '<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.51;1" dur="0.9s" '
                  'repeatCount="indefinite"/></rect>')
-    body += text(W - 40, 66, "● online", 12, GREEN, anchor="end")
     return card(h, body, defs)
 
 
@@ -165,7 +197,7 @@ def about():
     lh = 22
     h = 64 + len(ABOUT) * lh + 30
     body = ""
-    for i, c in enumerate([RED, GOLD, GREEN]):
+    for i, c in enumerate([RED, FAINT, FAINT]):
         body += f'<circle cx="{26 + i * 18}" cy="22" r="6" fill="{c}"/>'
     body += text(W / 2, 27, f"kevin@mora: ~/{HANDLE}", 12, DIM, anchor="middle")
     body += f'<line x1="0" y1="42" x2="{W}" y2="42" stroke="{BORDER}"/>'
@@ -175,13 +207,13 @@ def about():
         a = anim(f'<animate attributeName="opacity" from="0" to="1" begin="{0.3 + i * 0.28:.2f}s" '
                  f'dur="0.25s" fill="freeze"/>')
         if kind == "cmd":
-            body += (f'<g opacity="{op}">{a}' + text(26, y, "$", 14, GREEN, 700)
+            body += (f'<g opacity="{op}">{a}' + text(26, y, "❯", 14, BLUE, 700)
                      + text(44, y, s, 14, TXT) + '</g>')
         else:
             body += f'<g opacity="{op}">{a}' + text(44, y, s, 14, DIM) + '</g>'
         y += lh
-    body += text(26, y, "$", 14, GREEN, 700)
-    body += (f'<rect x="44" y="{y - 13}" width="9" height="16" fill="{TXT}">'
+    body += text(26, y, "❯", 14, BLUE, 700)
+    body += (f'<rect x="44" y="{y - 13}" width="9" height="16" fill="{RED}">'
              + anim('<animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.5;0.51;1" dur="1s" '
                     'repeatCount="indefinite"/>') + '</rect>')
     return card(h, body)
@@ -202,7 +234,7 @@ def mora():
         body += (f'<g opacity="{1 if STATIC else 0}">'
                  + anim(f'<animate attributeName="opacity" from="0" to="1" begin="{0.2 + i * 0.25:.2f}s" '
                         f'dur="0.4s" fill="freeze"/>')
-                 + f'<rect x="{x}" y="{y}" width="{cw_}" height="{ch_}" rx="10" fill="#0A0A0A" stroke="{BORDER}"/>'
+                 + f'<rect x="{x}" y="{y}" width="{cw_}" height="{ch_}" rx="10" fill="#141414" stroke="{BORDER}"/>'
                  + f'<rect x="{x}" y="{y + 16}" width="3" height="{ch_ - 32}" rx="1.5" fill="{acc}"/>'
                  + text(x + 20, y + 32, name, 16, acc, 700))
         for j, ln in enumerate(textwrap.wrap(desc, 46)[:3]):
@@ -227,7 +259,7 @@ def stack():
             body += (f'<g opacity="{1 if STATIC else 0}">'
                      + anim(f'<animate attributeName="opacity" from="0" to="1" begin="{0.1 + k * 0.07:.2f}s" '
                             f'dur="0.3s" fill="freeze"/>')
-                     + f'<rect x="{x}" y="{y}" width="{wch:.0f}" height="30" rx="15" fill="#0D0D0D" stroke="{BORDER}"/>'
+                     + f'<rect x="{x}" y="{y}" width="{wch:.0f}" height="30" rx="15" fill="#141414" stroke="{BORDER}"/>'
                      + f'<circle cx="{x + 16}" cy="{y + 15}" r="4.5" fill="{col}"/>'
                      + text(x + 28, y + 20, label, 13, TXT) + '</g>')
             x += wch + 10
@@ -277,8 +309,8 @@ def stats(st):
     pad = 24
     h = 192
     body = section_title(pad, 34, "github · last 12 months")
-    metrics = [("commits", st["commits"] + st["private"], GREEN), ("pull requests", st["prs"], BLUE),
-               ("issues", st["issues"], GOLD), ("repos", st["repos"], MINT), ("stars", st["stars"], RED)]
+    metrics = [("commits", st["commits"] + st["private"], TXT), ("pull requests", st["prs"], BLUE),
+               ("issues", st["issues"], BLUE_L), ("repos", st["repos"], TXT), ("stars", st["stars"], RED)]
     for i, (lab, val, col) in enumerate(metrics):
         x = pad + (i % 3) * 128
         y = 76 + (i // 3) * 64
@@ -309,9 +341,10 @@ def stats(st):
 
 # ---------------------------------------------------------------- footer
 def footer():
-    h = 70
-    body = text(W / 2, 42, QUOTE, 13, DIM, anchor="middle", extra='font-style="italic"')
-    return card(h, body)
+    h = 84
+    p, w = display(0, 0, TAGLINE, 30, TXT)
+    p, w = display((W - w) / 2, 55, TAGLINE, 30, TXT)
+    return card(h, p)
 
 
 def main():

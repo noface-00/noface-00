@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/tree.gif" width="560" alt="Christmas tree that glows with my GitHub activity">
+  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/tree.gif" width="720" alt="Christmas tree that glows with my GitHub activity">
   <br>
   <sub>One light per commit — the more I ship, the brighter the tree gets.</sub>
 </p>

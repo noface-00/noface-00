@@ -28,8 +28,9 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 # ---------------------------------------------------------------- parametros
 CW, CH = 6, 10
-COLS, ROWS = 107, 66
+COLS, ROWS = 140, 66
 W, H = COLS * CW, ROWS * CH
+TX = 54 * CW                               # centro del arbol (a la izquierda: a la derecha va la mascota)
 G_FR, B_FR, HOLD_FR = 36, 30, 42          # crecimiento / encendido de luces / giro
 F = G_FR + B_FR + HOLD_FR
 FRAME_MS = 80
@@ -47,46 +48,72 @@ FONT_PATHS = [
 ]
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 
-# mascota noface-00 con gorro navideno: se para junto al arbol cuando termina de crecer
+# mascota noface-00 con gorro navideno: se para junto al arbol cuando termina de crecer.
+# MASCOT_KEYS da el color de cada caracter (misma forma que MASCOT).
 MASCOT = [
-    "         _o      ",
-    "      .-'#'.     ",
-    "    .'#####'.    ",
-    "   (=========)   ",
-    "   /         \\   ",
-    "  | /###\\ /##\\ | ",
-    "  | \\###/ \\##/ | ",
-    "  |  _______  /| ",
-    "  |  \\|_|_|_|/ | ",
-    "   \\  '-----' /  ",
-    "    '-.____.-'   ",
-    " _.-'\\  #  /'-._ ",
-    "<'--. \\ # / .--'>",
-    " |   '.\\#/.'   | ",
-    " |     |#|     | ",
+    '                         .--.         ',
+    '                  _.--~~(_oo_)        ',
+    "             _.-~~ ####  '--'         ",
+    "          .-' ######### ##.'          ",
+    "        .' ######### ####/            ",
+    '       (oOo.oOo.oOo.oOo.oO)           ',
+    '        /                 \\           ',
+    '       |   .-------.        |         ',
+    '       |  /#########\\ .----.|         ',
+    '       |  \\#########/ |####||         ',
+    "       |   '-------'  \\####/|         ",
+    "       |               '--' |         ",
+    '       |  ._______________/ |         ',
+    '       |   \\|_|_|_|_|_|_|/ /|         ',
+    '       |    \\|_|_|_|_|_|/ / |         ',
+    "        \\    '----------'  /          ",
+    "         '.     '----'   .'           ",
+    "           '-._______.-'              ",
+    '    __..--~~|\\ \\  #  / /|~~--..__     ',
+    "<--'  ~  ~   \\ \\ \\###/ / /  ~ ~   '-->",
+    " '-._   ~     \\ '.\\#/.' /     ~  _.-' ",
+    "     '--.._  ~ \\  |#|  /  ~ _..--'    ",
+    "     |  ~  ''--.\\ |#| /.--''  ~   |   ",
+    "     |    ~     '\\|#|/'     ~     |   ",
+    '     |  ~    ~    \\#/   ~    ~    |   ',
+    '     |     ~       V      ~     ~ |   ',
 ]
-MASCOT_RGB = {"w": (237, 235, 230), "d": (60, 60, 60), "g": (154, 154, 154), "b": (111, 143, 203),
-              "r": (200, 54, 29), "W": (245, 245, 245)}
+MASCOT_KEYS = [
+    '                         WWWW         ',
+    '                  RRRRRRWWWWWW        ',
+    '             RRRRR rrrr  WWWW         ',
+    '          RRR rrrrrrrrr rrRW          ',
+    '        RR rrrrrrrrr rrrrR            ',
+    '       WWWWWWWWWWWWWWWWWWWW           ',
+    '        w                 w           ',
+    '       w   wwwwwwwww        w         ',
+    '       w  wdddddddddw wwwwwww         ',
+    '       w  wdddddddddw wddddww         ',
+    '       w   wwwwwwwww  wddddww         ',
+    '       w               wwww w         ',
+    '       w  wwwwwwwwwwwwwwwww w         ',
+    '       w   wggggggggggggww ww         ',
+    '       w    wgggggggggggw w w         ',
+    '        w    wwwwwwwwwwww  w          ',
+    '         ww     wwwwww   ww           ',
+    '           wwwwwwwwwwwww              ',
+    '    bbbbbbllww w  r  w wwllbbbbbb     ',
+    'bbbb  l  l   w w wrrrw w w  l l   bbbb',
+    ' bbbb   l     w wwwrwww w     l  bbbb ',
+    '     bbbbbb  l w  wrw  w  l bbbbbb    ',
+    '     b  l  wwbbww wrw wwbbbb  l   b   ',
+    '     b    l     wwwrwww     l     b   ',
+    '     b  l    l    wrw   l    l    b   ',
+    '     b     l       r      l     l b   ',
+]
+MASCOT_RGB = {"w": (237, 235, 230), "g": (154, 154, 154), "d": (70, 70, 70), "b": (111, 143, 203),
+              "l": (180, 200, 234), "r": (200, 54, 29), "R": (179, 34, 26), "W": (245, 245, 245)}
 
 
 def mascot_cells():
     """[(fila, col, caracter, clave_color)] relativo a la esquina superior izquierda."""
-    out = []
-    for r, line in enumerate(MASCOT):
-        a, b = line.find("\\"), line.rfind("/")
-        for c, ch in enumerate(line):
-            if ch == " ":
-                continue
-            if r <= 2:
-                k = "W" if ch == "o" else "r"
-            elif r == 3:
-                k = "W"
-            elif r <= 10:
-                k = "d" if ch == "#" else ("g" if r == 8 and a < c < b and ch in "|_" else "w")
-            else:
-                k = "r" if ch == "#" else ("w" if 5 <= c <= 11 and ch in "\\/.|" else "b")
-            out.append((r, c, ch, k))
-    return out
+    return [(r, c, ch, MASCOT_KEYS[r][c]) for r, line in enumerate(MASCOT)
+            for c, ch in enumerate(line) if ch != " "]
 
 
 # geometria del arbol (pisos que se solapan)
@@ -324,7 +351,7 @@ def render(activity, out_path, max_lights=400):
 
     m_cells = mascot_cells()
     m_c0 = COLS - len(MASCOT[0]) - 3
-    m_r0 = int(BASE // CH) + 3 - len(MASCOT)
+    m_r0 = int(BASE // CH) + 4 - len(MASCOT)
     bold = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"
     mfont = ImageFont.truetype(bold, 10) if os.path.exists(bold) else load_font(10)
     m_set = {(m_r0 + r, m_c0 + c) for r, c, _, _ in m_cells}
@@ -365,7 +392,7 @@ def render(activity, out_path, max_lights=400):
         col_s = np.clip(base_col * b[:, None] * 1.3 + spec[:, None] * 0.9, 0, 1)
         val = np.clip(b * 0.9 + spec, 0, 1)
         ch_s = val * (len(RAMP) - 1)
-        px_s = W / 2 + xr * SX
+        px_s = TX + xr * SX
         py_s = BASE - P[:, 1] * SY + zr * TILT
         z_s = zr
         n_solid = len(px_s)
@@ -381,7 +408,7 @@ def render(activity, out_path, max_lights=400):
             inten = np.clip(LT["base"][on] * tw * flash, 0, 1)
             col_l = LT["col"][on] * (0.30 + 0.70 * inten)[:, None]
             ch_l = np.where(inten > 0.75, 10, np.where(inten > 0.45, 7, 3)).astype(float)
-            px_l = W / 2 + lx * SX
+            px_l = TX + lx * SX
             py_l = BASE - lp[:, 1] * SY + lz * TILT
             z_l = lz + 0.05
         else:
@@ -392,7 +419,7 @@ def render(activity, out_path, max_lights=400):
         s_fade = smoothstep((f - G_FR) / 10.0) if grown else 0.0
         if s_fade > 0:
             sx_, sz_ = rot(star[:, 0], star[:, 2], c, s)
-            px_t = W / 2 + sx_ * SX
+            px_t = TX + sx_ * SX
             py_t = BASE - star[:, 1] * SY + sz_ * TILT
             col_t = np.tile(np.array([1.0, 0.86, 0.45]) * s_fade, (len(star), 1))
             ch_t = np.full(len(star), 10.0)
@@ -419,7 +446,7 @@ def render(activity, out_path, max_lights=400):
             grid[ri[order], ci[order]] = order
 
         # --- rayos de la estrella
-        scol = int(W / 2 // CW)
+        scol = int(TX // CW)
         srow = int((BASE - 1.03 * SY) // CH)
         extra = {}
         if s_fade > 0.3:
@@ -467,7 +494,7 @@ def render(activity, out_path, max_lights=400):
             if rr >= ROWS - 3:
                 break
             half = int(38 - j * 4)
-            for cc_ in range(COLS // 2 - half, COLS // 2 + half):
+            for cc_ in range(int(TX // CW) - half, int(TX // CW) + half):
                 if grid[rr, cc_] < 0 and (cc_ + j) % 2 == 0 and (rr, cc_) not in m_set:
                     dr.text((cc_ * CW, rr * CH), "-", font=font, fill=(52, 58, 76))
 
@@ -519,7 +546,7 @@ def render(activity, out_path, max_lights=400):
     src.paste(ref, (0, 0))
     sw = ImageDraw.Draw(src)
     for i_, rgb in enumerate(MASCOT_RGB.values()):
-        sw.rectangle((i_ * (W // 6), H, (i_ + 1) * (W // 6), H + 80), fill=rgb)
+        sw.rectangle((i_ * (W // 8), H, (i_ + 1) * (W // 8), H + 80), fill=rgb)
     pal = src.quantize(colors=96, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     q = [im.quantize(palette=pal, dither=Image.Dither.NONE) for im in frames]
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)

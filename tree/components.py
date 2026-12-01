@@ -7,7 +7,7 @@ Componentes SVG del perfil con la marca noface-00 (tinta, papel, azul acuarela, 
   mora.svg    - tarjetas del ecosistema MORA
   stack.svg   - tecnologias agrupadas
   stats.svg   - commits, PRs, issues, repos, estrellas y lenguajes (API de GitHub)
-  footer.svg  - cierre con "No face. Only code."
+  footer.svg  - cierre con "Ship it. Stay hidden."
 
 Uso:
   python components.py --out ../assets            # datos reales (GITHUB_TOKEN)
@@ -74,7 +74,7 @@ MONO = "ui-monospace,'JetBrains Mono',SFMono-Regular,'SF Mono',Menlo,Consolas,'D
 CW = 0.6           # ancho de caracter monoespaciado (em)
 STATIC = False     # True = sin animaciones (solo para previsualizar)
 HERE = os.path.dirname(os.path.abspath(__file__))
-TAGLINE = "No face. Only code."
+TAGLINE = "Ship it. Stay hidden."
 
 
 def mascot(x, y, w, uid="m"):

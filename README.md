@@ -34,5 +34,5 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/footer.svg" width="100%" alt="No face. Only code.">
+  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/footer.svg" width="100%" alt="Ship it. Stay hidden.">
 </p>

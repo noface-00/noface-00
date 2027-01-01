@@ -1,23 +1,17 @@
 <!-- Todo lo visual se genera con la GitHub Action y vive en la rama `output` -->
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/banner.svg" width="100%" alt="noface-00 — Hey, I'm Kevin">
+  <img src="assets/hero.gif" width="100%" alt="noface-00 — Hey, I'm Kevin. An isometric computer loading my projects: CarMora, CarMora Seals, Kuntur and ServFacGmail">
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/tree.gif" width="720" alt="Christmas tree that glows with my GitHub activity">
+  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/scene.gif" width="100%" alt="Isometric mountains built from my GitHub contributions">
   <br>
-  <sub>One light per commit — the more I ship, the brighter the tree gets.</sub>
+  <sub>Every day is a column — the more I ship, the higher I climb.</sub>
 </p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/about.svg" width="100%" alt="About me">
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/mora.svg" width="100%" alt="The MORA ecosystem: CarMora, CarMora Seals, AppSy, ServFacGmail">
-  <br>
-  <sub>🔒 Most of these are private business repos — happy to walk through the architecture if you ask.</sub>
 </p>
 
 <p align="center">
@@ -31,10 +25,6 @@
 <p align="center">
   <a href="mailto:morakevin269@gmail.com"><img src="https://img.shields.io/badge/Email-000000?style=for-the-badge&logo=gmail&logoColor=white" alt="Email"></a>
   <a href="https://github.com/noface-00"><img src="https://img.shields.io/badge/GitHub-000000?style=for-the-badge&logo=github&logoColor=white" alt="GitHub"></a>
-</p>
-
-<p align="center">
-  <img src="assets/noface.gif" width="320" alt="noface-00 mascot, animated">
 </p>
 
 <p align="center">

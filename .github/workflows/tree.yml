@@ -1,4 +1,4 @@
-name: Actualizar arbol de commits
+name: Actualizar perfil
 
 on:
   schedule:
@@ -20,9 +20,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
 
-      - run: pip install pillow numpy fonttools
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libcairo2 fonts-dejavu-core
+      - run: pip install pillow numpy fonttools cairocffi
 
-      - name: Generar arbol
+      - name: Generar escena (montanas; arbol en diciembre)
         working-directory: tree
         env:
           # PAT con scope read:user (y repo si quieres contar commits privados).
@@ -31,7 +32,7 @@ jobs:
           ACCOUNTS: "noface-00"      # <- cuentas separadas por coma (max 5)
           DAYS: "360"                # <- dias hacia atras (max 364); cada commit = 1 luz
           MAX_LIGHTS: "400"          # <- tope de luces
-        run: python render.py --out /tmp/out/tree.gif
+        run: mkdir -p /tmp/out && python scene.py --out /tmp/out/scene.gif
 
       - name: Generar componentes (banner, terminal, MORA, stack, stats, footer)
         working-directory: tree
@@ -48,7 +49,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan output
           git rm -rf --quiet .
-          cp /tmp/out/tree.gif /tmp/out/*.svg .
-          git add tree.gif *.svg
-          git commit -q -m "chore: actualizar arbol de commits"
+          cp /tmp/out/scene.gif /tmp/out/*.svg .
+          git add scene.gif *.svg
+          git commit -q -m "chore: actualizar perfil"
           git push -f origin output

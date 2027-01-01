@@ -78,12 +78,11 @@ TAGLINE = "Ship it. Stay hidden."
 
 
 def mascot(x, y, w, uid="m"):
-    """La mascota (traje azul acuarela, corbata roja). viewBox 0 0 400 500."""
-    frag = open(os.path.join(HERE, "mascot.svgfrag"), encoding="utf-8").read()
-    for i in ("inkA", "washA", "wcA", "wcB", "mouthA"):
-        frag = frag.replace(f'id="{i}"', f'id="{i}{uid}"').replace(f"url(#{i})", f"url(#{i}{uid})")
-    h = w * 500 / 400
-    return f'<svg x="{x}" y="{y}" width="{w}" height="{h:.0f}" viewBox="0 0 400 500">{frag}</svg>'
+    """La mascota en acuarela (tree/mascot.png, fondo transparente, cuadrada), incrustada en el SVG."""
+    import base64
+    data = base64.b64encode(open(os.path.join(HERE, "mascot.png"), "rb").read()).decode()
+    return (f'<image x="{x}" y="{y}" width="{w}" height="{w}" preserveAspectRatio="xMidYMax meet" '
+            f'href="data:image/png;base64,{data}"/>')
 
 
 _FONT = None
@@ -148,7 +147,7 @@ def banner():
     body += ('<g clip-path="url(#cardclip)"><g>'
              + anim('<animateTransform attributeName="transform" type="translate" values="0 0;0 -5;0 0" '
                     'dur="4.5s" repeatCount="indefinite"/>')
-             + mascot(W - 290, 22, 270, "b") + '</g></g>')
+             + mascot(W - 322, 6, 310, "b") + '</g></g>')
     body += text(40, 58, f"~/{HANDLE}", 13, DIM)
     # wordmark
     p1, w1 = display(38, 158, "noface", 96, TXT)

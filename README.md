@@ -34,5 +34,9 @@
 </p>
 
 <p align="center">
+  <img src="assets/noface.gif" width="320" alt="noface-00 mascot, animated">
+</p>
+
+<p align="center">
   <img src="https://raw.githubusercontent.com/noface-00/noface-00/output/footer.svg" width="100%" alt="Ship it. Stay hidden.">
 </p>
